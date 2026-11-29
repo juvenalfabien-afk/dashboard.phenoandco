@@ -787,7 +787,7 @@ function apPanel(){const S=apS();
 function apFrameSheet(){if(!ap.frame)return '';const S=apS(),k=ap.frame,u=S[k];if(!u||u==='logo')return '';const f=S.fr[u]||{x:50,y:50,z:1};
   const ar=k==='p0'||((k==='p1'||k==='p2')&&S.lay==='affiche')?'3/4':k==='p1'&&S.lay==='cote'?'346/300':(k==='p1'||k==='p2')&&((S.lay==='duo'&&S.nb=='2')||((S.lay==='centre'||S.lay==='origine')&&S.bg==='deux'))?'195/845':'390/845',[aw,ah]=ar.split('/');
   return `<div class="pc-veil" data-aa="frameclose"></div><div class="pc-sheet ap-sheet" role="dialog" aria-modal="true" aria-label="Cadrer la photo"><div class="pc-grab"></div><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><strong style="font-size:17px">Cadrer la photo</strong><button type="button" class="btn ghost" data-aa="frameclose" aria-label="Fermer">✕</button></div>
-  <div class="ap-fr" id="apFr" style="aspect-ratio:${ar};width:min(100%,calc(58vh * ${aw} / ${ah}))"><img src="${esc(apSrc(u))}" alt="" draggable="false" style="object-position:${f.x}% ${f.y}%;transform:scale(${f.z});transform-origin:${f.x}% ${f.y}%"><span class="pc-fhint">☝ Fais glisser pour cadrer</span></div>
+  <div class="ap-fr" id="apFr" style="aspect-ratio:${ar};width:min(100%,calc(58vh * ${aw} / ${ah}))"><img src="${esc(apSrc(u))}" alt="" draggable="false" style="object-position:${f.x}% ${f.y}%;transform:scale(${f.z});transform-origin:${f.x}% ${f.y}%"><span class="pc-fhint">☝ Glisse · 2 doigts pour zoomer</span></div>
   <div class="pc-zoom"><span>−</span><input type="range" min="1" max="3" step="0.05" value="${f.z}" id="apZoom" aria-label="Zoom"><span>+</span><button type="button" class="btn ghost" data-aa="frame0">Recentrer</button></div>
   <button type="button" class="btn primary" style="width:100%;margin-top:16px;min-height:48px" data-aa="frameclose">Terminé</button></div>`}
 function renderApparence(){
@@ -813,7 +813,7 @@ function apSet(k,v){const S=apS(),was=S.lay;S[k]=v;
 function apOpenPreview(){const w=window.open('about:blank','_blank');const go=()=>{const u=ST_SITE+'/?apercu=1&t='+Date.now();if(w)w.location.href=u;else location.href=u};
   if(stDirty())stSave().then(()=>{if(stDirty()){if(w)w.close()}else go()});else go()}
 document.addEventListener('click',e=>{if(ui.page!=='apparence'||!st.data)return;const el=e.target.closest('[data-ak],[data-aa]');if(!el||el.disabled||!el.closest('#apRoot'))return;const S=apS();
-  if(el.dataset.ak){apSet(el.dataset.ak,el.dataset.av);apRepanel();return}
+  if(el.dataset.ak){const k=el.dataset.ak,v=el.dataset.av;if(['p0','p1','p2','pbg'].includes(k)&&v!=='logo'&&S[k]===v){ap.frame=k;render();return}apSet(k,v);apRepanel();return}
   const a=el.dataset.aa,i=+el.dataset.i;
   switch(a){
   case 'logo':S.logo=!S.logo;apRepanel();break;
@@ -836,14 +836,20 @@ document.addEventListener('input',e=>{if(ui.page!=='apparence'||!st.data)return;
   else if(t.id==='apZoom'&&ap.frame){const u=S[ap.frame],f=S.fr[u]||(S.fr[u]={x:50,y:50,z:1});f.z=+t.value;apFrameImg();apPreview();apState()}});
 document.addEventListener('change',async e=>{if(ui.page!=='apparence'||!st.data)return;const t=e.target;if(!t.dataset||!(t.dataset.apFile||t.dataset.apLogo))return;const f=t.files[0];t.value='';if(!f)return;
   st.busy=true;apState();toast('Envoi de la photo…');
-  try{if(t.dataset.apLogo){apS().logoUrl=await apUploadLogo(f);apS().logo=true}else{const u=await stUpload(f);apData().photos.push(u);apS()[t.dataset.apFile]=u}toast('Photo prête. Touche « Enregistrer ».')}
+  try{if(t.dataset.apLogo){apS().logoUrl=await apUploadLogo(f);apS().logo=true}else{const u=await stUpload(f);apData().photos.push(u);apS()[t.dataset.apFile]=u;ap.frame=t.dataset.apFile}toast('Photo prête. Cadre-la au doigt, puis touche « Terminé ».')}
   catch(x){toast(x&&x.message==='format'?'Ce fichier n’est pas une photo JPG, PNG ou WEBP.':'La photo n’a pas pu être envoyée. Réessaie.')}
-  st.busy=false;apRepanel()});
+  st.busy=false;if(ap.frame)render();else apRepanel()});
 function apFrameImg(){const b=document.getElementById('apFr');if(!b||!ap.frame)return;const S=apS(),f=S.fr[S[ap.frame]]||{x:50,y:50,z:1},im=b.querySelector('img');im.style.objectPosition=f.x+'% '+f.y+'%';im.style.transform='scale('+f.z+')';im.style.transformOrigin=f.x+'% '+f.y+'%'}
-(function(){let fd=null;
-  document.addEventListener('pointerdown',e=>{const b=e.target.closest('#apFr');if(!b||ui.page!=='apparence')return;const S=apS(),u=S[ap.frame],f=S.fr[u]||(S.fr[u]={x:50,y:50,z:1});fd={x:e.clientX,y:e.clientY,fx:f.x,fy:f.y,w:b.clientWidth,h:b.clientHeight,f};b.setPointerCapture&&b.setPointerCapture(e.pointerId);e.preventDefault()});
-  document.addEventListener('pointermove',e=>{if(!fd)return;const k=1.6/fd.f.z;fd.f.x=Math.max(0,Math.min(100,fd.fx-(e.clientX-fd.x)/fd.w*100*k));fd.f.y=Math.max(0,Math.min(100,fd.fy-(e.clientY-fd.y)/fd.h*100*k));fd.f.x=Math.round(fd.f.x*10)/10;fd.f.y=Math.round(fd.f.y*10)/10;apFrameImg()});
-  const end=()=>{if(!fd)return;fd=null;apPreview();apState()};document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end)})();
+(function(){const pts=new Map();let fd=null,pz=null;
+  const cur=()=>{const S=apS(),u=S[ap.frame];return S.fr[u]||(S.fr[u]={x:50,y:50,z:1})};
+  const dist=()=>{const p=[...pts.values()];return Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)};
+  document.addEventListener('pointerdown',e=>{const b=e.target.closest('#apFr');if(!b||ui.page!=='apparence'||!ap.frame)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});try{b.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault();const f=cur();
+    if(pts.size>=2){fd=null;pz={d:dist()||1,z:f.z}}else{pz=null;fd={x:e.clientX,y:e.clientY,fx:f.x,fy:f.y,w:b.clientWidth,h:b.clientHeight,f}}});
+  document.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});const f=cur();
+    if(pz&&pts.size>=2){f.z=Math.round(Math.max(1,Math.min(3,pz.z*dist()/pz.d))*100)/100;const r=document.getElementById('apZoom');if(r)r.value=f.z;apFrameImg();return}
+    if(!fd)return;const k=1.6/f.z;f.x=Math.round(Math.max(0,Math.min(100,fd.fx-(e.clientX-fd.x)/fd.w*100*k))*10)/10;f.y=Math.round(Math.max(0,Math.min(100,fd.fy-(e.clientY-fd.y)/fd.h*100*k))*10)/10;apFrameImg()});
+  const end=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);if(pts.size===1){const [id,p]=[...pts.entries()][0],b=document.getElementById('apFr'),f=cur();pz=null;fd=b?{x:p.x,y:p.y,fx:f.x,fy:f.y,w:b.clientWidth,h:b.clientHeight,f}:null;return}if(!pts.size){fd=null;pz=null;apPreview();apState()}};
+  document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end)})();
 /* Les photos de l'apparence ne doivent jamais être effacées du stockage */
 {const _own=stOwnPaths;stOwnPaths=function(c){const base=_own(c),pre=SB?SB.storage.from(ST_BUCKET).getPublicUrl('').data.publicUrl:'',a=c&&c.apparence;if(!a||!pre)return base;
   const us=[...(a.photos||[])],grab=S=>{if(S)['logoUrl','p0','p1','p2','pbg'].forEach(k=>S[k]&&us.push(S[k]))};grab(a.live);grab(a.draft);(a.looks||[]).forEach(l=>grab(l.S));
@@ -898,7 +904,7 @@ addEventListener('resize',()=>{if(ui.page==='apparence')apPreview()});
 #apRoot .ap-ph img{width:100%;height:100%;object-fit:cover;display:block}#apRoot .ap-ph.lg{background:#0B1629}#apRoot .ap-ph.lg img{object-fit:contain;padding:8px}
 #apRoot .ap-ph.on{border-color:var(--gold)}
 #apRoot .ap-ph.add{border:1px dashed var(--gold);color:var(--gold);font-size:26px;display:grid;place-items:center}
-#apRoot .ap-cad{margin-top:6px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--gold);font:700 13px Inter,sans-serif;cursor:pointer}
+#apRoot .ap-cad{margin-top:8px;min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--gold);color:#0B1629;font:700 13px Inter,sans-serif;cursor:pointer}
 #apRoot .ap-pals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 #apRoot .ap-pal{border:1px solid var(--line);border-radius:14px;padding:10px;background:none;color:inherit;font:inherit;cursor:pointer;text-align:left}
 #apRoot .ap-pal .sws{display:flex;gap:4px;margin-bottom:6px}#apRoot .ap-pal .sws i{flex:1;height:26px;border-radius:7px;display:block;border:1px solid rgba(255,255,255,.12)}
