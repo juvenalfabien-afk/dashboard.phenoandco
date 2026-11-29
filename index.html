@@ -761,10 +761,18 @@ function apAlerts(){const b=document.getElementById('apAlerts');if(!b)return;con
   show(out);
   if(S.logo&&S.logoUrl&&!photoBg&&S.lay!=='affiche'){const u=S.logoUrl?apSrc(S.logoUrl):AP_LOGO_DEF;apLum(u,L=>{if(L<0||apS()!==S)return;const bgL=apHsl.apply(null,apHex(P.bg))[2];if(Math.abs(L-bgL)<.35){out.push('Ton logo se voit mal sur ce fond '+(bgL>.5?'clair':'foncé')+' : choisis une autre couleur, ou mets un logo '+(bgL>.5?'foncé':'clair')+'.');show(out)}})}}
 /* Panneau de réglages (même ordre et mêmes mots que la maquette) */
+function apAdj(k){const S=apS(),f=S.fr[S[k]]||{x:50,y:50,z:1},b=(a,l,t,x='')=>`<button type="button" data-aa="${a}" data-slot="${k}" ${x} aria-label="${t}">${l}</button>`;
+ return `<div class="ap-adj"><div class="ap-adjh"><b>Régler cette photo</b><span id="apz_${k}">Zoom ${Math.round(f.z*100)} %</span></div>
+ <div class="ap-adjg"><div class="ap-pad">${b('nudge','▲','Monter la photo','data-dx="0" data-dy="1"')}<div>${b('nudge','◀','Déplacer la photo à gauche','data-dx="1" data-dy="0"')}${b('recentre','●','Recentrer la photo')}${b('nudge','▶','Déplacer la photo à droite','data-dx="-1" data-dy="0"')}</div>${b('nudge','▼','Descendre la photo','data-dx="0" data-dy="-1"')}</div>
+ <div class="ap-zm">${b('zoom','＋','Agrandir la photo','data-dz="1"')}${b('zoom','－','Rétrécir la photo','data-dz="-1"')}</div></div>
+ <button type="button" class="ap-cad" data-aa="frame" data-slot="${k}">☝ Ou cadrer au doigt, en grand</button></div>`}
+function apNudge(k,dx,dy,dz){const S=apS(),u=S[k];if(!u||u==='logo')return;const f=S.fr[u]||(S.fr[u]={x:50,y:50,z:1}),c=v=>Math.max(0,Math.min(100,Math.round(v*10)/10));
+ if(dz)f.z=Math.round(Math.max(1,Math.min(3,f.z+dz*.1))*100)/100;else if(dx===null){f.x=50;f.y=50;f.z=1}else{f.x=c(f.x+dx*6/f.z);f.y=c(f.y+dy*6/f.z)}
+ if(f.x===50&&f.y===50&&f.z===1)delete S.fr[u];document.querySelectorAll('[id="apz_'+k+'"]').forEach(z=>z.textContent='Zoom '+Math.round((S.fr[u]||{z:1}).z*100)+' %');apPreview();apState()}
 function apPanel(){const S=apS();
  const seg=(k,opts)=>`<div class="ap-seg">${opts.map(([v,l])=>`<button type="button" data-ak="${k}" data-av="${v}" class="${String(S[k])===v?'on':''}">${l}</button>`).join('')}</div>`;
  const rng=(k,l,mn,mx,u)=>`<div class="ap-rng"><div class="h"><label for="apr_${k}">${l}</label><b id="apv_${k}">${S[k]}${u}</b></div><input id="apr_${k}" type="range" min="${mn}" max="${mx}" value="${S[k]}" data-ar="${k}" data-u="${u}"></div>`;
- const photos=(k,lg)=>`<div class="ap-photos">${lg?`<button type="button" class="ap-ph lg ${S[k]==='logo'?'on':''}" data-ak="${k}" data-av="logo" aria-label="Ton logo"><img src="${esc(S.logoUrl?apSrc(S.logoUrl):AP_LOGO_DEF)}" alt=""></button>`:''}${apPhotoList().map(([u,l])=>`<button type="button" class="ap-ph ${S[k]===u?'on':''}" data-ak="${k}" data-av="${esc(u)}" aria-label="${esc(l)}"><img src="${esc(apSrc(u))}" alt="" loading="lazy"></button>`).join('')}<label class="ap-ph add" aria-label="Ajouter une photo de ton téléphone">+<input type="file" accept="image/jpeg,image/png,image/webp" data-ap-file="${k}"></label></div>${S[k]&&S[k]!=='logo'?`<button type="button" class="ap-cad" data-aa="frame" data-slot="${k}">☝ Cadrer cette photo au doigt</button>`:''}`;
+ const photos=(k,lg)=>`<div class="ap-photos">${lg?`<button type="button" class="ap-ph lg ${S[k]==='logo'?'on':''}" data-ak="${k}" data-av="logo" aria-label="Ton logo"><img src="${esc(S.logoUrl?apSrc(S.logoUrl):AP_LOGO_DEF)}" alt=""></button>`:''}${apPhotoList().map(([u,l])=>`<button type="button" class="ap-ph ${S[k]===u?'on':''}" data-ak="${k}" data-av="${esc(u)}" aria-label="${esc(l)}"><img src="${esc(apSrc(u))}" alt="" loading="lazy"></button>`).join('')}<label class="ap-ph add" aria-label="Ajouter une photo de ton téléphone">+<input type="file" accept="image/jpeg,image/png,image/webp" data-ap-file="${k}"></label></div>${S[k]&&S[k]!=='logo'?apAdj(k):''}`;
  const needBg=S.lay!=='cote'&&S.lay!=='affiche';
  const card=(n,t,p,body)=>`<section class="ap-card"><h2><span class="n">${n}</span>${t}</h2>${p?`<p>${p}</p>`:''}${body}</section>`;
  const txt=(k,l,m)=>`<label class="ap-field"><span>${l}</span><input type="text" data-at="${k}" value="${esc(S[k])}" maxlength="${m}" autocapitalize="sentences"></label>`;
@@ -822,6 +830,9 @@ document.addEventListener('click',e=>{if(ui.page!=='apparence'||!st.data)return;
   case 'look':{const l=apData().looks[i];if(l){apData().draft=apNorm(JSON.parse(JSON.stringify(l.S)));apRepanel();toast('Look « '+l.n+' » appliqué à l’aperçu.')}break}
   case 'lookdel':confirmModal('Supprimer ce look ?','<p>« '+esc(apData().looks[i].n)+' » sera retiré de tes looks. Ton site ne change pas.</p>',()=>{apData().looks.splice(i,1);render()},'Supprimer');break;
   case 'looksave':{const n=(document.getElementById('apLookName')||{}).value||'';if(!n.trim()){toast('Donne d’abord un nom à ton look.');document.getElementById('apLookName')?.focus();break}apData().looks.push({n:n.trim().slice(0,30),S:JSON.parse(JSON.stringify(S))});ap.lookName='';apRepanel();toast('Look gardé. Pense à enregistrer.');break}
+  case 'nudge':apNudge(el.dataset.slot,+el.dataset.dx,+el.dataset.dy,0);break;
+  case 'zoom':apNudge(el.dataset.slot,0,0,+el.dataset.dz);break;
+  case 'recentre':apNudge(el.dataset.slot,null,null,0);break;
   case 'frame':ap.frame=el.dataset.slot;render();break;
   case 'frameclose':ap.frame=null;render();break;
   case 'frame0':{const u=S[ap.frame];delete S.fr[u];render();break}
@@ -904,6 +915,14 @@ addEventListener('resize',()=>{if(ui.page==='apparence')apPreview()});
 #apRoot .ap-ph img{width:100%;height:100%;object-fit:cover;display:block}#apRoot .ap-ph.lg{background:#0B1629}#apRoot .ap-ph.lg img{object-fit:contain;padding:8px}
 #apRoot .ap-ph.on{border-color:var(--gold)}
 #apRoot .ap-ph.add{border:1px dashed var(--gold);color:var(--gold);font-size:26px;display:grid;place-items:center}
+#apRoot .ap-adj{margin-top:10px;border:1px solid var(--gold);border-radius:16px;padding:12px;background:rgba(201,168,76,.05)}
+#apRoot .ap-adjh{display:flex;justify-content:space-between;align-items:center;font-size:14px;margin-bottom:10px}#apRoot .ap-adjh span{color:var(--gold);font-weight:700;font-size:13px}
+#apRoot .ap-adjg{display:flex;align-items:center;justify-content:center;gap:28px}
+#apRoot .ap-pad{display:flex;flex-direction:column;align-items:center;gap:6px}#apRoot .ap-pad>div{display:flex;gap:6px}
+#apRoot .ap-adj button:not(.ap-cad){width:52px;height:52px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink,#F0EBE1);font:700 20px Inter,sans-serif;cursor:pointer;touch-action:manipulation}
+#apRoot .ap-adj button:not(.ap-cad):active{transform:scale(.92);background:var(--raised)}
+#apRoot .ap-zm{display:flex;flex-direction:column;gap:10px}#apRoot .ap-zm button{font-size:26px!important}
+#apRoot .ap-adj .ap-cad{width:100%}
 #apRoot .ap-cad{margin-top:8px;min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--gold);color:#0B1629;font:700 13px Inter,sans-serif;cursor:pointer}
 #apRoot .ap-pals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 #apRoot .ap-pal{border:1px solid var(--line);border-radius:14px;padding:10px;background:none;color:inherit;font:inherit;cursor:pointer;text-align:left}
