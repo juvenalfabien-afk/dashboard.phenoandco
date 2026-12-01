@@ -635,7 +635,7 @@ var AP_LAYS={origine:'Ton accueil d’origine',centre:'Logo centré',photo:'Gran
 var AP_IMG={s1:'/photos/salon-1.jpg',s2:'/photos/salon-2.jpg',f1:'/parcours/img/aadad1c3dae1.jpg',h1:'/parcours/img/fc35aecdedec.jpg',h2:'/parcours/img/7ec23233e825.jpg',f2:'/parcours/img/0db4a1b76f99.jpg'};
 var AP_PHOTOS=[['s1','Salon'],['s2','Salon 2'],['f1','Coupe femme'],['h1','Low Fade'],['h2','Taper'],['f2','Tapered']];
 var AP_ORD_NAMES={eb:'Petite ligne du haut',t1:'Grand titre',t2:'Bandeau doré',tiles:'Les 3 cadres photo',tags:'Étiquettes',handle:'Ton Instagram',btn:'Bouton Prendre rendez-vous'};
-function apDefaults(){return {lay:'origine',logo:true,logoUrl:'',lsize:60,lgap:24,lpos:'centre',bg:'uni',p1:AP_IMG.s1,p2:AP_IMG.s2,dark:55,eb:'Montpellier · Saint-Roch',t1:'À chacun',t2:'son style.',ph:'Toutes les textures. Une même passion.',pal:'nuit',font:'classique',wm:22,tags:'Coupe classique, Barbe, Massage du cuir chevelu, Taper, Soins',handle:'@phenoandco',ts:100,tx:100,abg:'non',pbg:AP_IMG.s1,adark:70,p0:'logo',nb:'2',cbg:'non',ord:['eb','t1','t2','tiles','tags','handle','btn'],fr:{},lx:0,ly:0}}
+function apDefaults(){return {lcol:'blanc',lop:100,lback:false,lay:'origine',logo:true,logoUrl:'',lsize:60,lgap:24,lpos:'centre',bg:'uni',p1:AP_IMG.s1,p2:AP_IMG.s2,dark:55,eb:'Montpellier · Saint-Roch',t1:'À chacun',t2:'son style.',ph:'Toutes les textures. Une même passion.',pal:'nuit',font:'classique',wm:22,tags:'Coupe classique, Barbe, Massage du cuir chevelu, Taper, Soins',handle:'@phenoandco',ts:100,tx:100,abg:'non',pbg:AP_IMG.s1,adark:70,p0:'logo',nb:'2',cbg:'non',ord:['eb','t1','t2','tiles','tags','handle','btn'],fr:{},lx:0,ly:0}}
 function apNorm(s){var d=apDefaults();s=s&&typeof s==='object'?s:{};for(var k in d)if(s[k]===undefined||s[k]===null)s[k]=d[k];
  if(!AP_PAL[s.pal])s.pal='nuit';if(!AP_FONTS[s.font])s.font='classique';if(!AP_LAYS[s.lay])s.lay='centre';
  if(!Array.isArray(s.ord)||s.ord.length!==d.ord.length||d.ord.some(function(k){return s.ord.indexOf(k)<0}))s.ord=d.ord;
@@ -646,12 +646,14 @@ function apPic(S,u,src,extra){var f=S.fr[u]||{x:50,y:50,z:1};return '<img src="'
 /* o = {W: largeur utile en px, src: u=>adresse, logo: adresse du logo, real: vrais boutons, rdv, cowork} */
 function apHero(S,o){var P=AP_PAL[S.pal],F=AP_FONTS[S.font],src=o.src,W=o.W||346;
  var vars='--bg:'+P.bg+';--ink:'+P.ink+';--mut:'+P.mut+';--acc:'+P.acc+';--onacc:'+P.onacc+';--line:'+P.line+';--bar:'+P.bar+';--fh:'+F.h+';--fb:'+F.b;
- var logoSrc=S.logoUrl?src(S.logoUrl):o.logo,lightBg=apHsl.apply(null,apHex(P.bg))[2]>.5,inv=!S.logoUrl&&lightBg?'filter:invert(1) drop-shadow(0 6px 18px rgba(0,0,0,.15));':'';inv+='translate:'+(+S.lx||0)+'px '+(+S.ly||0)+'px;';
+ var logoSrc=S.logoUrl?src(S.logoUrl):o.logo,inv=apLogoCss(S);
  var showBg=S.lay==='cote'?S.cbg==='oui':S.lay!=='affiche'&&(S.lay==='photo'||S.lay==='duo'||S.bg!=='uni');
  var imgs=S.lay==='cote'?[S.pbg]:(S.lay==='duo'&&S.nb=='2')||((S.lay==='centre'||S.lay==='origine')&&S.bg==='deux')?[S.p1,S.p2]:[S.p1];
  var veil='linear-gradient(180deg,rgba('+P.veil+','+(S.dark/200)+') 0%,rgba('+P.veil+','+(S.dark/100)+') 55%,rgba('+P.veil+','+Math.min(1,S.dark/100+.35)+') 100%)';
  var bg=S.lay==='affiche'?(S.abg==='oui'?'<div class="aph-bg"><div class="aph-bgi">'+apPic(S,S.pbg,src(S.pbg))+'</div><div class="aph-veil" style="background:rgba('+P.veil+','+(S.adark/100)+')"></div></div>':'')+'<div class="aph-tex"></div>'
   :showBg?'<div class="aph-bg">'+imgs.map(function(k){return '<div class="aph-bgi">'+apPic(S,k,src(k))+'</div>'}).join('')+'<div class="aph-veil" style="background:'+veil+'"></div></div>':'';
+ var cuts=o.cuts||{},back=!!(S.lback&&S.logo&&showBg&&S.lay!=='affiche'&&imgs.every(function(k){return cuts[k]}));
+ if(back&&bg){var bri=Math.max(.35,1-S.dark/100*.75);bg=bg.replace(/<\/div>$/,'<img class="aph-blogo" src="'+apEsc(logoSrc)+'" alt="" style="'+inv.replace(/translate:[^;]*;/,'')+'"><div class="aph-cutl">'+imgs.map(function(k){return '<div class="aph-bgi">'+apPic(S,k,src(cuts[k]),'filter:brightness('+bri+')')+'</div>'}).join('')+'</div></div>')}
  var ls=S.lsize,ts=S.ts/100,tx=S.tx/100;
  var title='<div class="aph-eb" style="font-size:'+(12*tx)+'px">'+apEsc(S.eb)+'</div><div class="aph-t" style="overflow-wrap:break-word;font-weight:'+F.w+';font-size:'+Math.round((F.up?46:52)*ts)+'px;'+(F.up?'text-transform:uppercase':'')+'">'+apEsc(S.t1)+'<span class="aph-l2">'+apEsc(S.t2)+'</span></div><div class="aph-p" style="font-size:'+(16*tx)+'px">'+apEsc(S.ph)+'</div>';
  var tag=o.real?'button type="button"':'span',end=o.real?'button':'span';
@@ -685,11 +687,12 @@ function apHero(S,o){var P=AP_PAL[S.pal],F=AP_FONTS[S.font],src=o.src,W=o.W||346
   var lg=S.logo?'<img class="aph-logo" src="'+apEsc(logoSrc)+'" alt="PHENO&amp;CO" style="'+inv+'width:'+ls+'%;max-height:100%">':'';
   body='<div style="display:flex;flex-direction:column;flex:1;min-height:0"><div style="flex:1;min-height:0;display:flex;align-items:'+(S.lpos==='centre'?'center':'flex-start')+';justify-content:'+(S.lpos==='gauche'?'flex-start':'center')+';padding-bottom:'+S.lgap+'px">'+lg+'</div><div>'+title+'</div></div>'+btns;
  }
- return {vars:vars,bg:bg,body:body}}
+ if(back)body=body.replace('class="aph-logo"','class="aph-logo aph-lph"');
+ return {vars:vars,bg:bg,body:body,back:back}}
 var AP_CSS='.aph{color:var(--ink);font-family:var(--fb)}'+
 '.aph-bg{position:absolute;inset:0;z-index:0;display:flex;overflow:hidden}.aph-bgi{flex:1;min-width:0;height:100%;overflow:hidden}.aph-veil{position:absolute;inset:0}'+
 '.aph-body{position:relative;z-index:2;display:flex;flex-direction:column}'+
-'.aph-logo{object-fit:contain;filter:drop-shadow(0 6px 18px rgba(0,0,0,.35))}'+
+'.aph-logo{object-fit:contain;filter:drop-shadow(0 6px 18px rgba(0,0,0,.35))}.aph-lph{visibility:hidden}.aph-blogo{position:absolute;z-index:1;object-fit:contain;pointer-events:none;filter:drop-shadow(0 6px 18px rgba(0,0,0,.35))}.aph-cutl{position:absolute;inset:0;z-index:2;display:flex;pointer-events:none}'+
 '.aph-eb{font-size:12px;letter-spacing:.22em;font-weight:800;color:var(--acc);text-transform:uppercase}'+
 '.aph-t{font-family:var(--fh);line-height:.98;margin:6px 0 8px;letter-spacing:-.01em;color:var(--ink)}.aph-t .aph-l2{display:block;color:var(--acc)}'+
 '.aph-p{font-size:16px;color:var(--mut);line-height:1.45}'+
@@ -725,16 +728,23 @@ function apMapper(pal){var P=AP_PAL[pal];if(!P||pal==='nuit')return null;
 function apRecolorText(t,map){return t.replace(/#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b|rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)/g,function(m,hx,r,g,b,a){var c=hx?apHex(hx):[+r,+g,+b],n=map(c[0],c[1],c[2]);if(!n)return m;return a!=null?'rgba('+n[0]+','+n[1]+','+n[2]+','+a+')':hx?'#'+n.map(function(v){return ('0'+v.toString(16)).slice(-2)}).join(''):'rgb('+n.join(',')+')'})}
 
 /* Garde le logo toujours visible : il ne passe jamais sous la barre du haut ni hors de l'écran */
-function apKeep(img,lim,s,offY){var go=function(){var r=img.getBoundingClientRect();if(!r.height)return;var t=(img.style.translate||'').split(' '),x=parseFloat(t[0])||0,y=parseFloat(t[1])||0,dx=0,dy=0;
+function apKeep(img,lim,s,offY,cb){var go=function(){var r=img.getBoundingClientRect();if(!r.height){cb&&cb();return}var t=(img.style.translate||'').split(' '),x=parseFloat(t[0])||0,y=parseFloat(t[1])||0,dx=0,dy=0;
  if(r.top+offY<lim.top)dy=(lim.top-r.top-offY)/s;if(r.left<lim.left)dx=(lim.left-r.left)/s;else if(r.right>lim.right)dx=(lim.right-r.right)/s;
- if(dx||dy)img.style.translate=Math.round(x+dx)+'px '+Math.round(y+dy)+'px'};if(img.complete)go();else img.addEventListener('load',go,{once:true})}
+ if(dx||dy)img.style.translate=Math.round(x+dx)+'px '+Math.round(y+dy)+'px';cb&&cb()};if(img.complete)go();else img.addEventListener('load',go,{once:true})}
+
+/* Couleur, transparence et place du logo */
+var AP_LCOL={blanc:'',noir:'brightness(0)',or:'brightness(0) invert(78%) sepia(42%) saturate(640%) hue-rotate(5deg) brightness(95%)'};
+function apLogoCss(S){var f=AP_LCOL[S.lcol]||'';return (f?'filter:'+f+' drop-shadow(0 6px 18px rgba(0,0,0,.3));':'')+'opacity:'+((+S.lop||100)/100)+';translate:'+(+S.lx||0)+'px '+(+S.ly||0)+'px;'}
+/* Logo derrière les personnes : le vrai logo est posé entre la photo et les personnes découpées, à la place exacte du logo invisible */
+function apBackSync(root,s){var ph=root.querySelector('.aph-lph'),bl=root.querySelector('.aph-blogo');if(!ph||!bl)return;var box=bl.parentNode.getBoundingClientRect(),r=ph.getBoundingClientRect();if(!r.width)return;
+ bl.style.left=(r.left-box.left)/s+'px';bl.style.top=(r.top-box.top)/s+'px';bl.style.width=r.width/s+'px';bl.style.height=r.height/s+'px'}
 /* ===== Apparence : couleurs, polices et accueil du site (site_content.content.apparence) — repris de la maquette validée ===== */
 SVG.apparence='M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.2 0-1.1.9-2 2-2h2.4A4.6 4.6 0 0 0 21 9.9C21 6.1 17 3 12 3zM7.5 12a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z';
 const AP_LOGO_DEF='ap-logo.png';
-const ap={frame:null,lum:{},lookName:''};
+const ap={frame:null,lum:{},lookName:'',dev:'phone'};
 function apData(){const d=st.data;if(!d.apparence||typeof d.apparence!=='object')d.apparence={};const a=d.apparence;
   if(typeof a.on!=='boolean')a.on=false;a.draft=apNorm(a.draft||(a.live?JSON.parse(JSON.stringify(a.live)):null));if(a.live)a.live=apNorm(a.live);
-  if(!Array.isArray(a.looks))a.looks=[];a.looks.forEach(l=>l.S=apNorm(l.S));if(!Array.isArray(a.photos))a.photos=[];if(!Array.isArray(a.hidden))a.hidden=[];return a}
+  if(!Array.isArray(a.looks))a.looks=[];a.looks.forEach(l=>l.S=apNorm(l.S));if(!Array.isArray(a.photos))a.photos=[];if(!Array.isArray(a.hidden))a.hidden=[];if(!a.cuts||typeof a.cuts!=='object')a.cuts={};return a}
 function apS(){return apData().draft}
 function apSrc(u){return !u?'':/^(https?:|data:|blob:)/.test(u)?u:ST_SITE+u}
 function apPhotoList(){const out=[],hid=new Set(apData().hidden||[]),seen=new Set(),add=(u,l)=>{if(u&&!seen.has(u)&&!hid.has(u)){seen.add(u);out.push([u,l])}};
@@ -748,11 +758,14 @@ const apLayIcon=k=>{const g='#C9A84C',m='#3a4a66',l='#F0EBE1';
  return `<svg viewBox="0 0 80 56" aria-hidden="true"><defs><linearGradient id="apgr" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" stop-color="#0B1629" stop-opacity="0"/><stop offset="1" stop-color="#0B1629" stop-opacity=".95"/></linearGradient></defs>${L[k]}</svg>`};
 function apDirtyLive(){const a=apData();return !a.live||JSON.stringify(a.live)!==JSON.stringify(a.draft)}
 /* Aperçu téléphone : le vrai rendu à l'échelle */
-function apPreview(){const ph=document.getElementById('apPhone');if(!ph||!st.data)return;const S=apS();{const pv=document.getElementById('apPv'),lb=pv&&pv.querySelector('.ap-pvlab');if(pv&&document.body.classList.contains('ap-studio-on')){const cs=getComputedStyle(pv),w=pv.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),h=pv.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-(lb?lb.offsetHeight+8:0);ph.dataset.w=Math.max(120,Math.floor(Math.min(w,420,h*390/845)))+'px'}else delete ph.dataset.w}
-  const r=apHero(S,{W:346,src:apSrc,logo:AP_LOGO_DEF,real:false,rdv:st.data.accueil.rdv,cowork:st.data.accueil.cowork,deja:st.data.accueil.deja});
-  ph.setAttribute('style',r.vars+(ph.dataset.w?';width:'+ph.dataset.w:''));
-  ph.innerHTML=`<div class="ap-site aph" style="transform:scale(${ph.clientWidth/390})">${r.bg}<div class="ap-stop"><i></i><span>FR</span></div><div class="aph-body ap-sbody">${r.body}</div><div class="ap-stabs"><em><i></i>Accueil</em><em><i></i>Appeler</em><em class="c"><i></i>Réserver</em><em><i></i>WhatsApp</em><em><i></i>Menu</em></div></div>`;
-  {const s=ph.clientWidth/390,pr=ph.getBoundingClientRect(),lim={top:pr.top+56*s,left:pr.left+6*s,right:pr.right-6*s};ph.querySelectorAll('.aph-logo,.aph-wm img').forEach(im=>apKeep(im,lim,s,0))}
+const AP_DEV={phone:[390,845],tab:[820,1180],pc:[1440,900]};
+function apPreview(){const ph=document.getElementById('apPhone');if(!ph||!st.data)return;const S=apS(),dv=AP_DEV[ap.dev]||AP_DEV.phone,[w,h]=dv,pv=document.getElementById('apPv');
+  const availH=innerWidth>=1000?innerHeight-210:innerHeight*(ap.dev==='pc'?.3:.4),cw=pv?pv.clientWidth:400,pw=Math.max(140,Math.floor(Math.min(cw,availH*w/h,ap.dev==='phone'?400:9999)));
+  const r=apHero(S,{W:Math.min(w,480)-44,src:apSrc,logo:AP_LOGO_DEF,real:false,rdv:st.data.accueil.rdv,cowork:st.data.accueil.cowork,deja:st.data.accueil.deja,cuts:apData().cuts});
+  ph.setAttribute('style',r.vars+';width:'+pw+'px;max-width:none;aspect-ratio:'+w+'/'+h+';border-radius:'+(ap.dev==='pc'?10:ap.dev==='tab'?18:28)+'px');
+  const s=pw/w;
+  ph.innerHTML=`<div class="ap-site aph" style="width:${w}px;height:${h}px;transform:scale(${s})">${r.bg}<div class="ap-stop"><i></i><span>FR</span></div><div class="aph-body ap-sbody" style="width:100%;max-width:480px;margin:0 auto">${r.body}</div><div class="ap-stabs"><em><i></i>Accueil</em><em><i></i>Appeler</em><em class="c"><i></i>Réserver</em><em><i></i>WhatsApp</em><em><i></i>Menu</em></div></div>`;
+  {const pr=ph.getBoundingClientRect(),lim={top:pr.top+56*s,left:pr.left+6*s,right:pr.right-6*s},sync=()=>apBackSync(ph,s);ph.querySelectorAll('.aph-logo,.aph-wm img').forEach(im=>apKeep(im,lim,s,0,sync));sync()}
   const n=document.getElementById('apPvName');if(n)n.textContent=AP_LAYS[S.lay]+' · '+AP_PAL[S.pal].n;
   apAlerts()}
 /* Alerte de lisibilité */
@@ -767,6 +780,25 @@ function apAlerts(){const b=document.getElementById('apAlerts');if(!b)return;con
   show(out);
   if(S.logo&&S.logoUrl&&!photoBg&&S.lay!=='affiche'){const u=S.logoUrl?apSrc(S.logoUrl):AP_LOGO_DEF;apLum(u,L=>{if(L<0||apS()!==S)return;const bgL=apHsl.apply(null,apHex(P.bg))[2];if(Math.abs(L-bgL)<.35){out.push('Ton logo se voit mal sur ce fond '+(bgL>.5?'clair':'foncé')+' : choisis une autre couleur, ou mets un logo '+(bgL>.5?'foncé':'clair')+'.');show(out)}})}}
 /* Panneau de réglages (même ordre et mêmes mots que la maquette) */
+function apBackRow(){const S=apS(),photoBg=S.lay==='photo'||S.lay==='duo'||((S.lay==='centre'||S.lay==='origine')&&S.bg!=='uni')||(S.lay==='cote'&&S.cbg==='oui');
+ const imgs=S.lay==='cote'?[S.pbg]:(S.lay==='duo'&&S.nb=='2')||((S.lay==='centre'||S.lay==='origine')&&S.bg==='deux')?[S.p1,S.p2]:[S.p1],miss=imgs.filter(u=>!apData().cuts[u]);
+ const seg=`<div class="ap-seg"><button type="button" data-ak="lback" data-av="" class="${S.lback?'':'on'}">Devant</button><button type="button" data-ak="lback" data-av="1" class="${S.lback?'on':''}">Derrière les personnes</button></div>`;
+ return `<div class="ap-row"><label>Place du logo</label>${seg}</div>${S.lback?(!photoBg?'<p class="ap-note warn">Pour passer derrière les personnes, mets d’abord une photo en fond (carte « Arrière-plan »).</p>':miss.length?`<button type="button" class="ap-cad" data-aa="cut">✂ Découper les personnes de ${miss.length>1?'mes photos':'ma photo'}</button><p class="ap-note">Gratuit, sur ton téléphone : 10 à 30 secondes par photo. Tant que ce n’est pas fait, le logo reste devant.</p>`:'<p class="ap-note">✓ Personnes découpées : ton logo passe derrière elles.</p>'):''}`}
+async function apCutAll(){const S=apS(),imgs=[...new Set([S.p1,S.p2,S.pbg])].filter(u=>u&&u!=='logo'&&!apData().cuts[u]),need=(S.lay==='cote'?[S.pbg]:(S.lay==='duo'&&S.nb=='2')||((S.lay==='centre'||S.lay==='origine')&&S.bg==='deux')?[S.p1,S.p2]:[S.p1]).filter(u=>!apData().cuts[u]);
+ if(!need.length)return;st.busy=true;apState();let n=0;
+ try{for(const u of need){toast('Découpage des personnes… '+(++n)+' / '+need.length+' (garde la page ouverte)');apData().cuts[u]=await apCutOne(apSrc(u))}toast('C’est fait : ton logo passe derrière les personnes. Touche « Enregistrer ».')}
+ catch(x){console.warn(x);toast('Le découpage n’a pas marché sur cette photo. Essaie une photo où les personnes ressortent bien du fond.')}
+ st.busy=false;apRepanel()}
+let apSegP=null;
+function apSegmenter(){if(apSegP)return apSegP;const V='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+ apSegP=import(V+'/vision_bundle.mjs').then(async m=>{const fs=await m.FilesetResolver.forVisionTasks(V+'/wasm');return m.ImageSegmenter.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite',delegate:'CPU'},runningMode:'IMAGE',outputCategoryMask:false,outputConfidenceMasks:true})}).catch(e=>{apSegP=null;throw e});return apSegP}
+async function apCutOne(url){const seg=await apSegmenter();
+ const im=await new Promise((ok,ko)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=()=>ko(new Error('image'));i.src=url+(url.includes('?')?'&':'?')+'cors=1'});
+ const k=Math.min(1,1200/Math.max(im.naturalWidth,im.naturalHeight)),W=Math.round(im.naturalWidth*k),H=Math.round(im.naturalHeight*k),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0,W,H);
+ const res=seg.segment(c),bg=res.confidenceMasks[0].getAsFloat32Array(),mw=res.confidenceMasks[0].width,mh=res.confidenceMasks[0].height,d=x.getImageData(0,0,W,H);
+ for(let yy=0;yy<H;yy++)for(let xx=0;xx<W;xx++){const p=1-bg[Math.min(mh-1,Math.floor(yy*mh/H))*mw+Math.min(mw-1,Math.floor(xx*mw/W))],a=Math.max(0,Math.min(1,(p-.35)/.3));d.data[(yy*W+xx)*4+3]=Math.round(a*255)}
+ res.close&&res.close();x.putImageData(d,0,0);const blob=await new Promise(ok=>c.toBlob(ok,'image/png'));
+ const name=st.salon+'/cut-'+Date.now()+'.png',r=await SB.storage.from(ST_BUCKET).upload(name,blob,{contentType:'image/png',upsert:false});if(r.error)throw r.error;return SB.storage.from(ST_BUCKET).getPublicUrl(name).data.publicUrl}
 function apLogoPad(){const S=apS(),b=(a,l,t,x='')=>`<button type="button" data-aa="${a}" ${x} aria-label="${t}">${l}</button>`;
  return `<div class="ap-adj"><div class="ap-adjh"><b>Placer le logo</b><span id="apz_logo">Taille ${S.lsize} %</span></div>
  <div class="ap-adjg"><div class="ap-pad">${b('lnudge','▲','Monter le logo','data-dx="0" data-dy="-1"')}<div>${b('lnudge','◀','Logo à gauche','data-dx="-1" data-dy="0"')}${b('lrecentre','●','Remettre le logo à sa place')}${b('lnudge','▶','Logo à droite','data-dx="1" data-dy="0"')}</div>${b('lnudge','▼','Descendre le logo','data-dx="0" data-dy="1"')}</div>
@@ -789,7 +821,7 @@ function apPanel(){const S=apS();
  const txt=(k,l,m)=>`<label class="ap-field"><span>${l}</span><input type="text" data-at="${k}" value="${esc(S[k])}" maxlength="${m}" autocapitalize="sentences"></label>`;
  let h=card(1,'Disposition de l’accueil','Choisis comment s’organise le haut de ta page.',`<div class="ap-lays">${Object.keys(AP_LAYS).map(k=>`<button type="button" class="ap-lay ${S.lay===k?'on':''}" data-ak="lay" data-av="${k}">${apLayIcon(k)}<b>${AP_LAYS[k]}</b><small>${{origine:'Celui de ta capture',centre:'Avec titre',photo:'Grande photo derrière',duo:'Avant / après',cote:'Compact',affiche:'Ton modèle'}[k]}</small></button>`).join('')}</div>`);
  h+=card(2,'Logo','Garde ton logo, change-le ou cache-le.',`<div class="ap-row"><label>Afficher le logo</label><button type="button" class="ap-sw ${S.logo?'on':''}" data-aa="logo" role="switch" aria-checked="${S.logo}" aria-label="Afficher le logo"></button></div>
-  ${S.logo?`${apLogoPad()}${rng('lsize',S.lay==='affiche'?'Taille du logo en fond':'Taille du logo',20,100,'%')}${S.lay==='affiche'?rng('wm','Visibilité du logo en fond',8,60,'%'):S.lay==='origine'?'':`${rng('lgap','Espace sous le logo',0,80,' px')}<div class="ap-row"><label>Position</label>${seg('lpos',[['haut','Haut'],['centre','Centre'],['gauche','Gauche']])}</div>`}<div class="ap-row"><label>Changer le logo</label><label class="ap-segbtn">📷 Choisir<input type="file" accept="image/png,image/jpeg,image/webp" data-ap-logo="1"></label></div>${S.logoUrl?`<div class="ap-row"><label>Logo d’origine</label><button type="button" class="ap-segbtn" data-aa="logo0">Remettre</button></div>`:''}<p class="ap-note">Astuce : un logo en PNG sur fond transparent rend le mieux.</p>`:''}`);
+  ${S.logo?`${apLogoPad()}${rng('lsize',S.lay==='affiche'?'Taille du logo en fond':'Taille du logo',10,100,'%')}${rng('lop','Transparence du logo',15,100,'%')}<div class="ap-row"><label>Couleur du logo</label>${seg('lcol',[['blanc','⚪ Blanc'],['noir','⚫ Noir'],['or','🟡 Or']])}</div>${S.lay!=='affiche'?apBackRow():''}${S.lay==='affiche'?rng('wm','Visibilité du logo en fond',8,60,'%'):S.lay==='origine'?'':`${rng('lgap','Espace sous le logo',0,80,' px')}<div class="ap-row"><label>Position</label>${seg('lpos',[['haut','Haut'],['centre','Centre'],['gauche','Gauche']])}</div>`}<div class="ap-row"><label>Changer le logo</label><label class="ap-segbtn">📷 Choisir<input type="file" accept="image/png,image/jpeg,image/webp" data-ap-logo="1"></label></div>${S.logoUrl?`<div class="ap-row"><label>Logo d’origine</label><button type="button" class="ap-segbtn" data-aa="logo0">Remettre</button></div>`:''}<p class="ap-note">Astuce : un logo en PNG sur fond transparent rend le mieux.</p>`:''}`);
  if(needBg)h+=card(3,'Arrière-plan',S.lay==='centre'||S.lay==='origine'?'Couleur unie, ou une photo de ton salon derrière le logo.':'Les photos derrière ton titre.',`${S.lay==='centre'||S.lay==='origine'?`<div class="ap-row"><label>Fond</label>${seg('bg',[['uni','Couleur'],['une','1 photo'],['deux','2 photos']])}</div>`:''}${S.lay==='duo'?`<div class="ap-row"><label>Nombre de photos</label>${seg('nb',[['1','1 photo plein écran'],['2','2 photos']])}</div>`:''}
   ${(S.lay!=='centre'&&S.lay!=='origine')||S.bg!=='uni'?`<div class="ap-field"><span>${(S.lay==='duo'&&S.nb=='2')||((S.lay==='centre'||S.lay==='origine')&&S.bg==='deux')?'Photo de gauche':'Photo'}</span>${photos('p1')}</div>${(S.lay==='duo'&&S.nb=='2')||((S.lay==='centre'||S.lay==='origine')&&S.bg==='deux')?`<div class="ap-field"><span>Photo de droite</span>${photos('p2')}</div>`:''}${rng('dark','Assombrir',10,90,'%')}`:''}`);
  else if(S.lay==='affiche')h+=card(3,'Fond et photos','Choisis ce que montre chacun des 3 cadres.',`<div class="ap-row"><label>Image de fond</label>${seg('abg',[['non','Aucune'],['oui','Une photo']])}</div>${S.abg==='oui'?`<div class="ap-field"><span>Photo de fond (ton logo passe par-dessus)</span>${photos('pbg')}</div>${rng('adark','Assombrir la photo de fond',20,95,'%')}`:''}<div class="ap-field"><span>Cadre de gauche (doré) : ton logo ou une photo</span>${photos('p0',1)}</div><div class="ap-field"><span>Cadre du milieu (clair)</span>${photos('p1')}</div><div class="ap-field"><span>Cadre de droite (doré)</span>${photos('p2')}</div>`);
@@ -815,7 +847,7 @@ function renderApparence(){
   {const was=stDirty();apData();if(!was)st.saved=JSON.stringify(st.data)}
   const a=apData(),dirty=stDirty(),diff=apDirtyLive();
   return H+`<div id="apRoot"><section class="ap-card ap-status"><div class="ap-row"><label>Ton apparence sur le site<small>${a.on&&a.live?'Activée : tes clients voient ta version.':'Désactivée : ton site garde son apparence d’origine.'}</small></label><button type="button" class="ap-sw ${a.on?'on':''}" data-aa="on" role="switch" aria-checked="${a.on}" aria-label="Activer ton apparence sur le site" ${a.live?'':'disabled'}></button></div>${a.live?'':'<p class="ap-note">Règle ton apparence, regarde l’aperçu, puis touche « Mettre en ligne ».</p>'}${a.live&&diff?'<p class="ap-note warn">Tes réglages ci-dessous ne sont pas encore en ligne.</p>':''}</section>
-  <div class="ap-grid"><div class="ap-pv" id="apPv"><div class="ap-pvlab"><span>Aperçu de ton accueil</span><b id="apPvName"></b></div><div class="ap-phone aph" id="apPhone"></div><div class="ap-acts"><strong class="ap-st" id="apState">${st.busy?'Envoi en cours…':dirty?'Changements non enregistrés':!a.live?'Pas encore en ligne':diff?'Brouillon enregistré · pas encore en ligne':'Tout est en ligne'}</strong><div class="ap-btns"><button type="button" class="btn ghost" data-aa="save" ${!dirty||st.busy?'disabled':''}>Enregistrer</button><button type="button" class="btn ghost" data-aa="prev">Aperçu</button><button type="button" class="btn primary" data-aa="live" ${(!diff&&a.on)||st.busy?'disabled':''}>Mettre en ligne</button></div></div></div>
+  <div class="ap-grid"><div class="ap-pv" id="apPv"><div class="ap-dev">${[["phone","📱 Téléphone"],["tab","Tablette"],["pc","💻 Ordinateur"]].map(([k,l])=>`<button type="button" data-aa="dev" data-d="${k}" class="${ap.dev===k?"on":""}">${l}</button>`).join("")}</div><div class="ap-pvlab"><span>Aperçu de ton accueil</span><b id="apPvName"></b></div><div class="ap-phone aph" id="apPhone"></div><div class="ap-acts"><strong class="ap-st" id="apState">${st.busy?'Envoi en cours…':dirty?'Changements non enregistrés':!a.live?'Pas encore en ligne':diff?'Brouillon enregistré · pas encore en ligne':'Tout est en ligne'}</strong><div class="ap-btns"><button type="button" class="btn ghost" data-aa="save" ${!dirty||st.busy?'disabled':''}>Enregistrer</button><button type="button" class="btn ghost" data-aa="prev">Aperçu</button><button type="button" class="btn primary" data-aa="live" ${(!diff&&a.on)||st.busy?'disabled':''}>Mettre en ligne</button></div></div></div>
   <div><div id="apAlerts"></div><div id="apPanel">${apPanel()}</div></div></div>${apFrameSheet()}</div>`}
 function apState(){const s=document.getElementById('apState');if(!s)return;const d=stDirty(),diff=apDirtyLive(),a=apData();s.textContent=st.busy?'Envoi en cours…':d?'Changements non enregistrés':!a.live?'Pas encore en ligne':diff?'Brouillon enregistré · pas encore en ligne':'Tout est en ligne';const hn=document.getElementById('apHint');if(hn)hn.textContent=diff||!a.on?'Rien ne change pour tes clients avant « Mettre en ligne ».':'Tes clients voient cette apparence.';
   const bar=document.getElementById('apBar');if(bar)bar.classList.toggle('float',d||diff||!a.live);const b=document.querySelector('#apRoot [data-aa="save"]');if(b)b.disabled=!d||st.busy;const l=document.querySelector('#apRoot [data-aa="live"]');if(l)l.disabled=(!diff&&a.on)||st.busy}
@@ -823,7 +855,7 @@ function apRepanel(){const p=document.getElementById('apPanel');if(!p){render();
 async function apUploadLogo(file){if(!st.salon)throw new Error('droits');if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>25e6)throw new Error('format');
   const blob=await new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const m=900,r=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):ko(new Error('format')),'image/png')};im.onerror=()=>ko(new Error('format'));im.src=u});
   const name=st.salon+'/logo-'+Date.now()+'.png';const r=await SB.storage.from(ST_BUCKET).upload(name,blob,{contentType:'image/png',upsert:false});if(r.error)throw r.error;return SB.storage.from(ST_BUCKET).getPublicUrl(name).data.publicUrl}
-function apSet(k,v){const S=apS(),was=S.lay;S[k]=v;
+function apSet(k,v){const S=apS(),was=S.lay;S[k]=k==='lback'?!!v:v;
   if(k==='lay'&&v!=='centre'&&v!=='origine'&&S.lpos==='centre')S.lpos='haut';
   if(k==='lay'&&v==='duo'&&S.p1===AP_IMG.s1&&S.p2===AP_IMG.s2){S.p1=AP_IMG.f1;S.p2=AP_IMG.h1}
   if(k==='lay'&&v==='affiche'&&was!=='affiche'){const D=apDefaults();if(S.t1===D.t1&&S.t2===D.t2){S.t1='Barbershop';S.t2='Service'}S.font='vintage';if(S.lsize<75)S.lsize=85;if(S.p1===AP_IMG.s1&&S.p2===AP_IMG.s2){S.p1=AP_IMG.h1;S.p2=AP_IMG.h2}}
@@ -840,14 +872,16 @@ document.addEventListener('click',e=>{if(ui.page!=='apparence'||!st.data)return;
   case 'look':{const l=apData().looks[i];if(l){apData().draft=apNorm(JSON.parse(JSON.stringify(l.S)));apRepanel();toast('Look « '+l.n+' » appliqué à l’aperçu.')}break}
   case 'lookdel':confirmModal('Supprimer ce look ?','<p>« '+esc(apData().looks[i].n)+' » sera retiré de tes looks. Ton site ne change pas.</p>',()=>{apData().looks.splice(i,1);render()},'Supprimer');break;
   case 'looksave':{const n=(document.getElementById('apLookName')||{}).value||'';if(!n.trim()){toast('Donne d’abord un nom à ton look.');document.getElementById('apLookName')?.focus();break}apData().looks.push({n:n.trim().slice(0,30),S:JSON.parse(JSON.stringify(S))});ap.lookName='';apRepanel();toast('Look gardé. Pense à enregistrer.');break}
-  case 'lnudge':{S.lx=Math.max(-160,Math.min(160,(+S.lx||0)+(+el.dataset.dx)*8));S.ly=Math.max(-220,Math.min(220,(+S.ly||0)+(+el.dataset.dy)*8));apPreview();apState();break}
-  case 'lzoom':{S.lsize=Math.max(20,Math.min(100,S.lsize+(+el.dataset.dz)*5));const r=document.getElementById('apr_lsize');if(r)r.value=S.lsize;const v=document.getElementById('apv_lsize');if(v)v.textContent=S.lsize+'%';const z=document.getElementById('apz_logo');if(z)z.textContent='Taille '+S.lsize+' %';apPreview();apState();break}
+  case 'lnudge':{S.lx=Math.max(-420,Math.min(420,(+S.lx||0)+(+el.dataset.dx)*10));S.ly=Math.max(-520,Math.min(520,(+S.ly||0)+(+el.dataset.dy)*10));apPreview();apState();break}
+  case 'lzoom':{S.lsize=Math.max(10,Math.min(100,S.lsize+(+el.dataset.dz)*5));const r=document.getElementById('apr_lsize');if(r)r.value=S.lsize;const v=document.getElementById('apv_lsize');if(v)v.textContent=S.lsize+'%';const z=document.getElementById('apz_logo');if(z)z.textContent='Taille '+S.lsize+' %';apPreview();apState();break}
   case 'lrecentre':S.lx=0;S.ly=0;apPreview();apState();break;
   case 'selon':ap.selOn=true;ap.sel=new Set();apRepanel();break;
   case 'seloff':ap.selOn=false;ap.sel=new Set();apRepanel();break;
   case 'phsel':{const u=el.dataset.u;ap.sel.has(u)?ap.sel.delete(u):ap.sel.add(u);apRepanel();break}
   case 'seldel':{const us=[...ap.sel];if(!us.length)break;if(apPhotoList().length-us.length<1){toast('Garde au moins une photo.');break}confirmModal('Supprimer '+us.length+' photo'+(us.length>1?'s':'')+' ?','<p>Elles disparaissent de tes choix de photos. Si une était utilisée, une autre photo prend sa place.</p>',()=>{const A=apData();us.forEach(u=>{const i=A.photos.indexOf(u);if(i>=0)A.photos.splice(i,1);else A.hidden.push(u)});const first=apPhotoList()[0][0],fix=X=>{if(X)['p0','p1','p2','pbg'].forEach(k=>{if(us.includes(X[k]))X[k]=first})};fix(A.draft);A.looks.forEach(l=>fix(l.S));ap.sel=new Set();ap.selOn=false;render()},'Supprimer');break}
   case 'phdel':{const u=el.dataset.u,A=apData(),i=A.photos.indexOf(u);if(apPhotoList().length<=1){toast('Garde au moins une photo.');break}confirmModal('Retirer cette photo ?','<p>Elle disparaît de tes choix de photos. Si elle était utilisée, une autre photo prend sa place.</p>',()=>{if(i>=0)A.photos.splice(i,1);else A.hidden.push(u);const first=apPhotoList()[0][0];const fix=X=>{if(X)['p0','p1','p2','pbg'].forEach(k=>{if(X[k]===u)X[k]=first})};fix(A.draft);A.looks.forEach(l=>fix(l.S));render()},'Retirer');break}
+  case 'dev':ap.dev=el.dataset.d;document.querySelectorAll('#apRoot [data-aa=dev]').forEach(b=>b.classList.toggle('on',b===el));apPreview();break;
+  case 'cut':apCutAll();break;
   case 'nudge':apNudge(el.dataset.slot,+el.dataset.dx,+el.dataset.dy,0);break;
   case 'zoom':apNudge(el.dataset.slot,0,0,+el.dataset.dz);break;
   case 'recentre':apNudge(el.dataset.slot,null,null,0);break;
@@ -881,7 +915,7 @@ function apFrameImg(){const b=document.getElementById('apFr');if(!b||!ap.frame)r
   document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end)})();
 /* Les photos de l'apparence ne doivent jamais être effacées du stockage */
 {const _own=stOwnPaths;stOwnPaths=function(c){const base=_own(c),pre=SB?SB.storage.from(ST_BUCKET).getPublicUrl('').data.publicUrl:'',a=c&&c.apparence;if(!a||!pre)return base;
-  const us=[...(a.photos||[])],grab=S=>{if(S)['logoUrl','p0','p1','p2','pbg'].forEach(k=>S[k]&&us.push(S[k]))};grab(a.live);grab(a.draft);(a.looks||[]).forEach(l=>grab(l.S));
+  const us=[...(a.photos||[]),...Object.values(a.cuts||{})],grab=S=>{if(S)['logoUrl','p0','p1','p2','pbg'].forEach(k=>S[k]&&us.push(S[k]))};grab(a.live);grab(a.draft);(a.looks||[]).forEach(l=>grab(l.S));
   return base.concat(us.filter(u=>typeof u==='string'&&u.startsWith(pre)).map(u=>decodeURIComponent(u.slice(pre.length))))}}
 {const _r=render;render=function(){const ae=document.activeElement;if(ui.page==='apparence'&&st.loaded&&ae&&ae.closest&&ae.closest('#apRoot')&&ae.matches('input[type=text]')){renderChrome();return}const sd0=document.getElementById('apSide'),y0=sd0?sd0.scrollTop:0;const r=_r.apply(this,arguments);apStudio();if(ui.page==='apparence'&&st.loaded){const sd=null;if(sd&&sd0)sd.scrollTop=y0;apPreview()}return r}}
 function apStudio(){const on=false;document.body.classList.toggle('ap-studio-on',on);if(on){const t=document.getElementById('topbar');document.body.style.setProperty('--ap-top',(t?t.offsetHeight:68)+'px')}}
@@ -973,6 +1007,7 @@ body.ap-studio-on{overflow:hidden}body.ap-studio-on #main{padding:0!important;ma
 #apRoot.ap-studio .ap-side{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:16px 16px 0;min-height:0}
 #apRoot.ap-studio .ap-side>.ap-bar{margin-bottom:max(12px,env(safe-area-inset-bottom))}
 @media(min-width:1100px){#apRoot.ap-studio{grid-template-rows:none;grid-template-columns:minmax(320px,40%) minmax(0,1fr)}#apRoot.ap-studio .ap-pv{border-bottom:0;border-right:1px solid var(--line);padding:22px 20px;justify-content:center}#apRoot.ap-studio .ap-side{padding:26px 32px 0}#apRoot.ap-studio .ap-side>*{max-width:760px;margin-left:auto;margin-right:auto}#apRoot.ap-studio .ap-pv .ap-phone{border-radius:30px}}
+#apRoot .ap-dev{display:flex;justify-content:center;gap:4px;margin:0 auto 8px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px;width:max-content;max-width:100%}#apRoot .ap-dev button{min-height:36px;padding:0 12px;border-radius:999px;border:0;background:none;color:var(--muted);font:600 13px Inter,sans-serif;cursor:pointer;white-space:nowrap}#apRoot .ap-dev button.on{background:#F0EBE1;color:#0B1629}
 #apRoot .ap-acts{max-width:520px;margin:8px auto 0;display:flex;flex-direction:column;gap:6px}#apRoot .ap-st{font-size:12px;color:var(--gold);text-align:center}#apRoot .ap-acts .ap-btns{display:flex;gap:6px;flex-wrap:nowrap}#apRoot .ap-acts .btn{flex:1;justify-content:center;min-height:40px;padding:0 8px;font-size:13.5px;white-space:nowrap}
 #apRoot .ap-fr{position:relative;margin:14px auto 0;border-radius:14px;overflow:hidden;touch-action:none;cursor:grab;background:#000}
 #apRoot .ap-fr img{width:100%;height:100%;object-fit:cover;display:block;user-select:none;-webkit-user-drag:none;pointer-events:none}`;document.head.appendChild(s)})();
