@@ -361,13 +361,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   async function loadCards() {
     $("cards-list").innerHTML = '<li class="empty">Chargement…</li>';
     var res = await Promise.all([
-      db.from("loyalty_cards").select("client_id, stamps, wheel_tokens, last_stamp_at, clients(first_name, last_name, phone)").eq("salon_id", S.salon.id).limit(5000),
+      db.from("loyalty_cards").select("client_id, stamps, wheel_tokens, last_stamp_at, clients(first_name, last_name, phone, is_test)").eq("salon_id", S.salon.id).limit(5000),
       db.from("rewards").select("client_id, type, expires_at").eq("salon_id", S.salon.id).eq("status", "available").limit(5000)
     ]);
     var rw = {};
     (res[1].data || []).forEach(function (r) { (rw[r.client_id] = rw[r.client_id] || []).push(r); });
     var now = Date.now();
-    CARDS = (res[0].data || []).map(function (c) {
+    CARDS = (res[0].data || []).filter(function (c) { return !(c.clients && c.clients.is_test); }).map(function (c) {
       var cl = c.clients || {}, list = rw[c.client_id] || [];
       var coupe = list.find(function (r) { return r.type === "coupe"; });
       var dl = coupe && coupe.expires_at ? Math.ceil((new Date(coupe.expires_at).getTime() - now) / 86400000) : null;
