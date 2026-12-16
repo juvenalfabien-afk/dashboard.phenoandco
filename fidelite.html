@@ -56,6 +56,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .field input,.field select{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--coal);color:var(--cream);font-size:16px}
 .expired-box{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:rgba(224,97,79,.14);border:1.5px solid var(--alert);color:var(--cream);font-size:15px;line-height:1.45}
 .expired-box b{color:#F4A598}
+.btn-del{background:transparent;color:#F4A598;border:1.5px solid rgba(224,97,79,.6)}
+.btn-delok{background:var(--alert);color:#fff}
+.del-q{margin:0 0 12px;font-size:15px;line-height:1.45;color:var(--cream)}
+.keep-list{display:grid;gap:8px;margin:0 0 14px}
+.keep-list label{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--coal);color:var(--cream);font-size:15px}
+.keep-list input{width:20px;height:20px;accent-color:#D4B35A;flex-shrink:0}
+.keep-list small{color:var(--faint)}
 .btn-msg{margin:4px 0 14px;background:transparent;color:#E2C06A;border:1.5px solid rgba(212,179,90,.55)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px 16px;border-radius:12px;border:0;font-weight:700;font-size:16px}
 .btn-gold{background:var(--gold-grad);color:var(--ink)}
@@ -236,6 +243,15 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
           <div class="box">
             <h4>Historique des passages</h4>
             <ul class="hist" id="c-hist"></ul>
+          </div>
+          <div class="box" id="c-delbox">
+            <button type="button" class="btn btn-del" id="b-del">🗑️ Supprimer ce profil (doublon)</button>
+            <div id="del-confirm" hidden>
+              <p class="del-q">Supprimer définitivement <b id="del-name"></b> ? Sa carte, ses tampons et ses messages seront effacés.</p>
+              <p class="del-q" style="margin-bottom:8px"><b>Sur quel profil garder son historique (passages, encaissements) ?</b></p>
+              <div class="keep-list" id="del-keep"></div>
+              <div class="row2" style="gap:10px"><button class="btn btn-delok" id="b-delok" type="button">Oui, supprimer</button><button class="btn btn-ghost" id="b-delno" type="button">Annuler</button></div>
+            </div>
           </div>
         </div>
       </div>
@@ -473,10 +489,52 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   }
   if (window.parent === window) $("c-msg").hidden = true;
   $("c-msg").addEventListener("click", function () { if (S.client && S.client.id) { try { parent.postMessage({ pncNav: "msg", id: S.client.id }, location.origin); } catch (e) {} } });
+  // Supprimer un profil en doublon (réservé au gérant, vérifié côté base)
+  $("b-del").addEventListener("click", async function () {
+    if (!S.client) return;
+    var c = S.client;
+    $("del-name").textContent = ([c.first_name, c.last_name].filter(Boolean).join(" ") || "ce client") + (c.phone ? " (" + prettyPhone(c.phone) + ")" : "");
+    var box = $("del-keep"); box.innerHTML = '<p class="note">Recherche des autres profils…</p>';
+    $("b-del").hidden = true; $("del-confirm").hidden = false;
+    // Autres profils : même numéro, ou même prénom (et même nom s'il y en a un)
+    var sel = "id, first_name, last_name, phone, is_test, loyalty_cards(total_visits)", qs = [];
+    if (c.phone) qs.push(db.from("clients").select(sel).eq("salon_id", S.salon.id).eq("phone", c.phone).limit(20));
+    if (c.first_name) qs.push(db.from("clients").select(sel).eq("salon_id", S.salon.id).ilike("first_name", c.first_name.replace(/[%_]/g, "")).limit(30));
+    var res = await Promise.all(qs), seen = {}, list = [];
+    res.forEach(function (r) { (r.data || []).forEach(function (x) {
+      if (x.id === c.id || x.is_test || seen[x.id]) return;
+      var samePhone = c.phone && x.phone === c.phone;
+      var sameLast = !c.last_name || (x.last_name || "").toLowerCase() === c.last_name.toLowerCase();
+      if (!samePhone && !sameLast) return;
+      seen[x.id] = 1; list.push(x);
+    }); });
+    if (!S.client || S.client.id !== c.id) return;
+    box.innerHTML = list.map(function (x, i) {
+      var v = x.loyalty_cards && x.loyalty_cards[0] ? x.loyalty_cards[0].total_visits : 0;
+      return '<label><input type="radio" name="del-keep" value="' + x.id + '"' + (i === 0 ? " checked" : "") + '><span>' + esc([x.first_name, x.last_name].filter(Boolean).join(" ") || "Client") + "<br><small>" + esc(prettyPhone(x.phone)) + " · " + v + " visite" + (v > 1 ? "s" : "") + "</small></span></label>";
+    }).join("") + '<label><input type="radio" name="del-keep" value=""' + (list.length ? "" : " checked") + '><span>Ne rien transférer<br><small>Carte créée par erreur : son historique est effacé, l’argent encaissé reste dans la Caisse</small></span></label>';
+  });
+  $("b-delno").addEventListener("click", function () { $("del-confirm").hidden = true; $("b-del").hidden = false; });
+  $("b-delok").addEventListener("click", async function () {
+    if (!S.client) return;
+    var id = S.client.id, btn = this; btn.disabled = true;
+    var k = document.querySelector('input[name="del-keep"]:checked'), keep = k && k.value ? k.value : null;
+    var r = await db.rpc("pro_client_delete", { p_client: id, p_keep: keep });
+    btn.disabled = false;
+    if (r.error || !r.data || !r.data.ok) { toast("Suppression impossible.", "bad"); return; }
+    S.client = null;
+    $("del-confirm").hidden = true; $("b-del").hidden = false;
+    $("c-body").hidden = true; $("c-empty").hidden = false;
+    if (keep) { await loadCards(); openById(keep); toast("Doublon supprimé. Historique gardé sur ce profil.", "ok"); return; }
+    CARDS = CARDS.filter(function (c) { return c.id !== id; }); renderCards();
+    if ($("s-q").value.trim()) search();
+    toast("Profil supprimé.", "ok");
+  });
   async function openById(id) {
     var c = await db.from("clients").select("id, first_name, last_name, phone, legacy, no_show_count").eq("id", id).single();
     if (c.error) { toast("Impossible d'ouvrir la fiche.", "bad"); return; }
     S.client = c.data;
+    $("del-confirm").hidden = true; $("b-del").hidden = false;
     await refreshClient();
     $("c-empty").hidden = true; $("c-body").hidden = false;
     if (innerWidth < 900) $("p-client").scrollIntoView({ behavior: "smooth", block: "start" });
