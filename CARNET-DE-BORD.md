@@ -72,6 +72,8 @@ Ancien site encore en service : **phenoandco.com** (WordPress + Bookly, héberg�
 | 21/12/2026 | Écran **Photos du site** : remplacer / renommer / afficher-cacher / supprimer les coiffures, galerie de l'accueil | Pheno Pro › Photos du site |
 | 21/12/2026 | Dossier `base-de-donnees/` + ce carnet | GitHub |
 | 21/12/2026 | Pheno Pro se met à jour tout seul : nouvelle version détectée automatiquement, rechargée au retour dans l'appli si aucune saisie n'est en cours (sinon bandeau « Actualiser ») | Pheno Pro |
+| 21/12/2026 | Bouton **Se déconnecter** + interrupteur **Mot de passe à chaque ouverture** (réglage propre au téléphone), en bas du menu | Pheno Pro |
+| 21/12/2026 | **Cadrage des photos** (glisser + zoom + Recentrer) : coiffures et galerie dans Photos du site, bouton « Cadrer » dans Site & SEO (galerie, histoire, trouver). Le site applique le cadrage (`frames` dans le contenu du site) | Pheno Pro + site |
 
 ## 5. En préparation
 - Carte dans le **Wallet** (Google gratuit, Apple ~99 €/an) — maquette validée le 21/12/2026.
