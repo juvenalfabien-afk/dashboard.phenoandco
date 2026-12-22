@@ -32,6 +32,7 @@ Ancien site encore en service : **phenoandco.com** (WordPress + Bookly, héberg�
 | Messagerie carte | les messages des clients, messages groupés, bouton pour fermer la messagerie de tous |
 | Clients | la base clients |
 | Carte de fidélité client | chercher un client, tamponner sans scanner, encaisser (espèces / SumUp), **supprimer un doublon** |
+| **Côté gérant Hub** | tout ce que le client voit dans le hub : photos du catalogue, tarifs affichés, textes, horaires (les mêmes que l'écran Horaires), liens. Interrupteurs pour cacher tarifs, catalogue et horaires |
 | Caisse | encaissements et dépenses |
 | Statistiques | chiffres |
 | Relances | clients à faire revenir |
@@ -74,6 +75,7 @@ Ancien site encore en service : **phenoandco.com** (WordPress + Bookly, héberg�
 | 21/12/2026 | Pheno Pro se met à jour tout seul : nouvelle version détectée automatiquement, rechargée au retour dans l'appli si aucune saisie n'est en cours (sinon bandeau « Actualiser ») | Pheno Pro |
 | 21/12/2026 | Bouton **Se déconnecter** + interrupteur **Mot de passe à chaque ouverture** (réglage propre au téléphone), en bas du menu | Pheno Pro |
 | 21/12/2026 | **Cadrage des photos** (glisser + zoom + Recentrer) : coiffures et galerie dans Photos du site, bouton « Cadrer » dans Site & SEO (galerie, histoire, trouver). Le site applique le cadrage (`frames` dans le contenu du site) | Pheno Pro + site |
+| 22/12/2026 | **Nouveau hub** (Déjà client en haut, rubriques Tarifs / Catalogue / Horaires qui s'ouvrent) + écran **Côté gérant Hub**. Contenu dans `site_content.content.hub`, horaires lus dans `salons.opening_hours`. Aucun changement de la base | hub + Pheno Pro |
 
 ## 5. En préparation
 - Carte dans le **Wallet** (Google gratuit, Apple ~99 €/an) — maquette validée le 21/12/2026.
